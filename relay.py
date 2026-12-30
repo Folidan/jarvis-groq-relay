@@ -9,7 +9,8 @@ import urllib.request
 import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-UPSTREAM = os.environ.get("UPSTREAM_BASE", "https://api.groq.com").rstrip("/")
+_raw_upstream = os.environ.get("UPSTREAM_BASE", "https://api.groq.com")
+UPSTREAM = "".join(ch for ch in _raw_upstream if ord(ch) >= 32).rstrip("/")
 PORT = int(os.environ.get("PORT", "8000"))
 SECRET = os.environ.get("PROXY_SECRET", "")
 
@@ -36,7 +37,9 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0") or 0)
         data = self.rfile.read(length) if length else None
 
-        url = UPSTREAM + self.path
+        path = "".join(ch for ch in self.path if ord(ch) >= 32)
+        url = UPSTREAM + path
+        print("[relay]", self.command, url, flush=True)
         req = urllib.request.Request(url, data=data, method=self.command)
         for h in ("Authorization", "Content-Type", "Accept"):
             if self.headers.get(h):
